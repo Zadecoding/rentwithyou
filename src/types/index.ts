@@ -53,6 +53,8 @@ export interface Property {
   badge?: PropertyBadge;
   listed_by_role: ListedByRole;
   source?: string;
+  source_name?: string;
+  source_location?: string;
   owner_name: string;
   owner_phone: string;
   owner_email?: string;

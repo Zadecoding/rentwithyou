@@ -39,20 +39,17 @@ import {
   Inbox,
 } from 'lucide-react';
 
-const SOURCE_OPTIONS = [
-  'Admin Direct',
-  'Owner',
-  'Dealer / Broker',
-  '99acres',
-  'MagicBricks',
-  'NoBroker',
-  'Housing.com',
-  'Instagram',
-  'WhatsApp',
-  'Referral',
-  'Walk-in',
-  'Other',
-];
+const SOURCE_OPTIONS = ['Owner', 'Dealer / Broker', 'Developer'] as const;
+
+function normalizeSourceOption(rawSource?: string | null, listedByRole?: string): string {
+  const val = (rawSource || '').toLowerCase();
+  if (val.includes('developer') || val.includes('builder')) return 'Developer';
+  if (val.includes('dealer') || val.includes('broker')) return 'Dealer / Broker';
+  if (val.includes('owner')) return 'Owner';
+  if (listedByRole === 'Dealer') return 'Dealer / Broker';
+  if (listedByRole === 'Admin') return 'Developer';
+  return 'Owner';
+}
 
 export default function AdminPage() {
   const { user, isAdmin, demoLoginAsAdmin } = useAuth();
@@ -77,8 +74,9 @@ export default function AdminPage() {
   const [newArea, setNewArea] = useState('');
   const [newOwnerName] = useState('Rent With You Admin');
   const [newOwnerPhone] = useState(BRAND.phone);
-  const [newSource, setNewSource] = useState('Admin Direct');
-  const [newCustomSource, setNewCustomSource] = useState('');
+  const [newSource, setNewSource] = useState('Owner');
+  const [newSourceName, setNewSourceName] = useState('');
+  const [newSourceLocation, setNewSourceLocation] = useState('');
   const [newBadge, setNewBadge] = useState<PropertyBadge>('Verified');
   const [newDescription, setNewDescription] = useState('');
   const [newAreaSqft, setNewAreaSqft] = useState('');
@@ -92,8 +90,9 @@ export default function AdminPage() {
 
   // Edit Property Modal State
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
-  const [editSource, setEditSource] = useState('Admin Direct');
-  const [editCustomSource, setEditCustomSource] = useState('');
+  const [editSource, setEditSource] = useState('Owner');
+  const [editSourceName, setEditSourceName] = useState('');
+  const [editSourceLocation, setEditSourceLocation] = useState('');
   const [editAreaSqft, setEditAreaSqft] = useState('');
   const [editFloor, setEditFloor] = useState('');
   const [editDeposit, setEditDeposit] = useState('');
@@ -112,8 +111,9 @@ export default function AdminPage() {
     setNewFurnishing('Semi-furnished');
     setNewPrice('');
     setNewArea('');
-    setNewSource('Admin Direct');
-    setNewCustomSource('');
+    setNewSource('Owner');
+    setNewSourceName('');
+    setNewSourceLocation('');
     setNewBadge('Verified');
     setNewDescription('');
     setNewAreaSqft('');
@@ -257,16 +257,9 @@ export default function AdminPage() {
       description: specs.cleanDescription,
       images: prop.images || [],
     });
-    const currentSource =
-      prop.source?.trim() ||
-      (prop.listed_by_role === 'Admin' ? 'Admin Direct' : prop.listed_by_role || 'Owner');
-    if (SOURCE_OPTIONS.includes(currentSource) && currentSource !== 'Other') {
-      setEditSource(currentSource);
-      setEditCustomSource('');
-    } else {
-      setEditSource('Other');
-      setEditCustomSource(currentSource);
-    }
+    setEditSource(normalizeSourceOption(prop.source, prop.listed_by_role));
+    setEditSourceName(prop.source_name || '');
+    setEditSourceLocation(prop.source_location || '');
     setEditAreaSqft(specs.area_sqft || '');
     setEditFloor(specs.floor || '');
     setEditDeposit(specs.deposit || '');
@@ -319,9 +312,6 @@ export default function AdminPage() {
           ? `₹${(numericPrice / 10000000).toFixed(2).replace(/\.00$/, '')} Cr onwards`
           : `₹${(numericPrice / 100000).toFixed(0)} Lakh onwards`;
 
-      const resolvedSource =
-        newSource === 'Other' ? newCustomSource.trim() || 'Other' : newSource;
-
       const baseDescription =
         newDescription || `Premium ${newTitle} located in ${newArea}, Gurgaon.`;
       const descriptionWithSpecs = attachPropertySpecs(baseDescription, {
@@ -347,7 +337,9 @@ export default function AdminPage() {
         images: uploadedUrls,
         badge: newBadge,
         listed_by_role: 'Admin',
-        source: resolvedSource,
+        source: newSource,
+        source_name: newSourceName.trim() || undefined,
+        source_location: newSourceLocation.trim() || undefined,
         owner_name: newOwnerName,
         owner_phone: newOwnerPhone,
         owner_email: BRAND.email,
@@ -386,13 +378,12 @@ export default function AdminPage() {
         no_brokerage: editNoBrokerage,
       });
 
-      const resolvedSource =
-        editSource === 'Other' ? editCustomSource.trim() || 'Other' : editSource;
-
       const updatedProp = {
         ...editingProperty,
         sub_category: editingProperty.property_type.toLowerCase(),
-        source: resolvedSource,
+        source: editSource,
+        source_name: editSourceName.trim() || undefined,
+        source_location: editSourceLocation.trim() || undefined,
         price_label: formatRupeeLabel(editingProperty.price_label),
         description: descriptionWithSpecs,
         images: finalImages,
@@ -422,7 +413,9 @@ export default function AdminPage() {
       p.area.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.property_code.includes(searchTerm) ||
       p.owner_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (p.source || '').toLowerCase().includes(searchTerm.toLowerCase());
+      (p.source || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.source_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.source_location || '').toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesCategory =
       categoryFilter === 'all' || p.category === categoryFilter;
@@ -615,6 +608,8 @@ export default function AdminPage() {
                         <span>Owner: <b>{prop.owner_name}</b> ({prop.listed_by_role})</span>
                         <span className="block text-gray-500">
                           {prop.owner_phone} • Source: <b>{prop.source || prop.listed_by_role}</b>
+                          {prop.source_name ? ` (${prop.source_name})` : ''}
+                          {prop.source_location ? ` • ${prop.source_location}` : ''}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -768,8 +763,18 @@ export default function AdminPage() {
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="inline-block px-2 py-0.5 rounded-md bg-gray-100 text-gray-800 text-[11px] font-semibold">
-                          {prop.source || prop.listed_by_role || 'Website'}
+                          {prop.source || prop.listed_by_role || 'Owner'}
                         </span>
+                        {prop.source_name && (
+                          <div className="text-[11px] font-medium text-gray-700 mt-0.5">
+                            {prop.source_name}
+                          </div>
+                        )}
+                        {prop.source_location && (
+                          <div className="text-[10px] text-gray-400">
+                            {prop.source_location}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-gray-700">
                         <div>{prop.owner_name}</div>
@@ -1041,7 +1046,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">
                     Source of Property
@@ -1058,20 +1063,30 @@ export default function AdminPage() {
                     ))}
                   </select>
                 </div>
-                {newSource === 'Other' && (
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Custom Source Name
-                    </label>
-                    <input
-                      type="text"
-                      value={newCustomSource}
-                      onChange={(e) => setNewCustomSource(e.target.value)}
-                      placeholder="e.g. Facebook Group / Broker Name"
-                      className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newSourceName}
+                    onChange={(e) => setNewSourceName(e.target.value)}
+                    placeholder="Owner / Dealer / Developer name"
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={newSourceLocation}
+                    onChange={(e) => setNewSourceLocation(e.target.value)}
+                    placeholder="e.g. Sector 57, Gurgaon"
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1408,18 +1423,19 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Furnishing</label>
-                  <input
-                    type="text"
-                    value={editingProperty.furnishing}
-                    onChange={(e) =>
-                      setEditingProperty({ ...editingProperty, furnishing: e.target.value as Property['furnishing'] })
-                    }
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Furnishing</label>
+                <input
+                  type="text"
+                  value={editingProperty.furnishing}
+                  onChange={(e) =>
+                    setEditingProperty({ ...editingProperty, furnishing: e.target.value as Property['furnishing'] })
+                  }
+                  className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">
                     Source of Property
@@ -1436,22 +1452,31 @@ export default function AdminPage() {
                     ))}
                   </select>
                 </div>
-              </div>
-
-              {editSource === 'Other' && (
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">
-                    Custom Source Name
+                    Name
                   </label>
                   <input
                     type="text"
-                    value={editCustomSource}
-                    onChange={(e) => setEditCustomSource(e.target.value)}
-                    placeholder="e.g. Facebook Group / Broker Name"
+                    value={editSourceName}
+                    onChange={(e) => setEditSourceName(e.target.value)}
+                    placeholder="Owner / Dealer / Developer name"
                     className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
                   />
                 </div>
-              )}
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={editSourceLocation}
+                    onChange={(e) => setEditSourceLocation(e.target.value)}
+                    placeholder="e.g. Sector 57, Gurgaon"
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                  />
+                </div>
+              </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>

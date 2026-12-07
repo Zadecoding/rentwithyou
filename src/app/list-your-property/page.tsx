@@ -263,10 +263,12 @@ export default function ListYourPropertyPage() {
         listed_by_role: role,
         source:
           role === 'Owner'
-            ? 'Website (Owner)'
+            ? 'Owner'
             : role === 'Dealer'
-            ? 'Website (Dealer)'
-            : 'Website (Builder)',
+            ? 'Dealer / Broker'
+            : 'Developer',
+        source_name: cleanName,
+        source_location: `${cleanArea}${city ? `, ${city}` : ''}`,
         owner_name: cleanName,
         owner_phone: cleanPhone,
         owner_email: ownerEmail.trim() || user.email || undefined,

@@ -95,9 +95,17 @@ export async function PATCH(request: Request) {
 
     let { data, error } = await query.select();
 
-    if (error && error.message?.toLowerCase().includes('source') && payload && typeof payload === 'object' && 'source' in payload) {
+    if (
+      error &&
+      error.message?.toLowerCase().includes('source') &&
+      payload &&
+      typeof payload === 'object' &&
+      ('source' in payload || 'source_name' in payload || 'source_location' in payload)
+    ) {
       const rest = { ...(payload as Record<string, unknown>) };
       delete rest.source;
+      delete rest.source_name;
+      delete rest.source_location;
       let retryQuery = supabase.from('properties').update(rest);
       retryQuery = isUuid(id) ? retryQuery.eq('id', id) : retryQuery.eq('property_code', id);
       const retry = await retryQuery.select();

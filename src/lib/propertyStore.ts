@@ -352,13 +352,22 @@ export async function createProperty(
 
       const sourceValue =
         newProperty.source?.trim() ||
-        (newProperty.listed_by_role === 'Admin'
-          ? 'Admin Direct'
-          : `Website (${newProperty.listed_by_role})`);
+        (newProperty.listed_by_role === 'Dealer'
+          ? 'Dealer / Broker'
+          : newProperty.listed_by_role === 'Admin'
+          ? 'Developer'
+          : 'Owner');
 
       let { data, error } = await supabase
         .from('properties')
-        .insert([{ ...basePayload, source: sourceValue }])
+        .insert([
+          {
+            ...basePayload,
+            source: sourceValue,
+            source_name: newProperty.source_name?.trim() || null,
+            source_location: newProperty.source_location?.trim() || null,
+          },
+        ])
         .select()
         .single();
 
