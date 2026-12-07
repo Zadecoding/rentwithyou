@@ -42,8 +42,22 @@ export function getWhatsAppLink(message: string): string {
   return `https://wa.me/${BRAND.phoneClean}?text=${encoded}`;
 }
 
+export function formatPhoneForWhatsApp(phone?: string | null): string {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return BRAND.phoneClean;
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+  return digits;
+}
+
+export function getWhatsAppLinkForNumber(phone: string | undefined | null, message: string): string {
+  const cleanPhone = formatPhoneForWhatsApp(phone);
+  const encoded = encodeURIComponent(message);
+  return `https://wa.me/${cleanPhone}?text=${encoded}`;
+}
+
 export function formatPrice(price: number, category: string): string {
-  if (category === 'rent' || category === 'commercial') {
+  if (category === 'rent' || category === 'commercial' || category === 'furniture') {
     return `₹${price.toLocaleString('en-IN')} / month`;
   }
   if (price >= 10000000) {

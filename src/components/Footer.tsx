@@ -73,6 +73,11 @@ export default function Footer() {
         </Link>
       </li>
       <li>
+        <Link href="/furniture" className="hover:text-[#E59A38] transition block">
+          Furniture Listings
+        </Link>
+      </li>
+      <li>
         <button
           onClick={() => setIsPackersModalOpen(true)}
           className="hover:text-[#E59A38] transition text-left cursor-pointer"

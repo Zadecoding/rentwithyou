@@ -1,17 +1,25 @@
-export type PropertyCategory = 'rent' | 'buy' | 'commercial';
+export type PropertyCategory = 'rent' | 'buy' | 'commercial' | 'furniture';
 
 export type PropertyType =
   | 'Apartment'
   | 'Independent Floor'
   | 'Studio Room'
+  | 'PG'
   | 'Villa'
   | 'Plot'
   | 'Shop'
   | 'Office'
   | 'Warehouse'
+  | 'Sofa'
+  | 'Bed'
+  | 'Wardrobe'
+  | 'Dining Table'
+  | 'Appliance'
+  | 'Full Home Package'
+  | 'Furniture'
   | string;
 
-export type BedroomType = 'Studio' | '1 BHK' | '2 BHK' | '3 BHK' | '4+ BHK' | '2, 3 BHK' | 'N/A' | string;
+export type BedroomType = 'Studio' | '1 RK' | '1 BHK' | '2 BHK' | '3 BHK' | '4+ BHK' | '2, 3 BHK' | 'N/A' | string;
 
 export type FurnishingType = 'Furnished' | 'Semi-furnished' | 'Unfurnished' | 'N/A';
 
@@ -44,6 +52,7 @@ export interface Property {
   images: string[];
   badge?: PropertyBadge;
   listed_by_role: ListedByRole;
+  source?: string;
   owner_name: string;
   owner_phone: string;
   owner_email?: string;

@@ -117,6 +117,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { error } = await supabase.auth.signUp({
       email,
       password: password || 'RentWithYou2026!',
+      options: {
+        emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+      },
     });
     return { error: error ? new Error(error.message) : null };
   };

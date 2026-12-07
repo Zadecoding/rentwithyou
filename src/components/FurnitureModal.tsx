@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { getWhatsAppLink } from '@/lib/constants';
 import { submitEnquiry } from '@/lib/propertyStore';
 import { Armchair, MessageCircle, X, CheckCircle2, Check } from 'lucide-react';
@@ -244,6 +245,15 @@ export default function FurnitureModal({ isOpen, onClose }: FurnitureModalProps)
                   <MessageCircle size={16} />
                   <span>Chat on WhatsApp</span>
                 </a>
+              </div>
+              <div className="text-center pt-1">
+                <Link
+                  href="/furniture"
+                  onClick={onClose}
+                  className="text-xs font-bold text-[#1B2A4A] hover:text-[#E59A38] underline underline-offset-4 transition"
+                >
+                  Browse Listed Furniture Catalog &rarr;
+                </Link>
               </div>
             </form>
           )}

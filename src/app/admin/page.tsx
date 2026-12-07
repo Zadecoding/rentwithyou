@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import {
   BRAND,
-  getWhatsAppLink,
+  getWhatsAppLinkForNumber,
   attachPropertySpecs,
   parsePropertySpecs,
   formatRupeeLabel,
@@ -39,6 +39,21 @@ import {
   Inbox,
 } from 'lucide-react';
 
+const SOURCE_OPTIONS = [
+  'Admin Direct',
+  'Owner',
+  'Dealer / Broker',
+  '99acres',
+  'MagicBricks',
+  'NoBroker',
+  'Housing.com',
+  'Instagram',
+  'WhatsApp',
+  'Referral',
+  'Walk-in',
+  'Other',
+];
+
 export default function AdminPage() {
   const { user, isAdmin, demoLoginAsAdmin } = useAuth();
 
@@ -62,6 +77,8 @@ export default function AdminPage() {
   const [newArea, setNewArea] = useState('');
   const [newOwnerName] = useState('Rent With You Admin');
   const [newOwnerPhone] = useState(BRAND.phone);
+  const [newSource, setNewSource] = useState('Admin Direct');
+  const [newCustomSource, setNewCustomSource] = useState('');
   const [newBadge, setNewBadge] = useState<PropertyBadge>('Verified');
   const [newDescription, setNewDescription] = useState('');
   const [newAreaSqft, setNewAreaSqft] = useState('');
@@ -75,6 +92,8 @@ export default function AdminPage() {
 
   // Edit Property Modal State
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [editSource, setEditSource] = useState('Admin Direct');
+  const [editCustomSource, setEditCustomSource] = useState('');
   const [editAreaSqft, setEditAreaSqft] = useState('');
   const [editFloor, setEditFloor] = useState('');
   const [editDeposit, setEditDeposit] = useState('');
@@ -93,6 +112,8 @@ export default function AdminPage() {
     setNewFurnishing('Semi-furnished');
     setNewPrice('');
     setNewArea('');
+    setNewSource('Admin Direct');
+    setNewCustomSource('');
     setNewBadge('Verified');
     setNewDescription('');
     setNewAreaSqft('');
@@ -236,6 +257,16 @@ export default function AdminPage() {
       description: specs.cleanDescription,
       images: prop.images || [],
     });
+    const currentSource =
+      prop.source?.trim() ||
+      (prop.listed_by_role === 'Admin' ? 'Admin Direct' : prop.listed_by_role || 'Owner');
+    if (SOURCE_OPTIONS.includes(currentSource) && currentSource !== 'Other') {
+      setEditSource(currentSource);
+      setEditCustomSource('');
+    } else {
+      setEditSource('Other');
+      setEditCustomSource(currentSource);
+    }
     setEditAreaSqft(specs.area_sqft || '');
     setEditFloor(specs.floor || '');
     setEditDeposit(specs.deposit || '');
@@ -282,11 +313,14 @@ export default function AdminPage() {
 
       const numericPrice = Number(newPrice.replace(/[^0-9]/g, '')) || 25000;
       const priceLabel =
-        newCategory === 'rent' || newCategory === 'commercial'
+        newCategory === 'rent' || newCategory === 'commercial' || newCategory === 'furniture'
           ? `₹${numericPrice.toLocaleString('en-IN')} / month`
           : numericPrice >= 10000000
           ? `₹${(numericPrice / 10000000).toFixed(2).replace(/\.00$/, '')} Cr onwards`
           : `₹${(numericPrice / 100000).toFixed(0)} Lakh onwards`;
+
+      const resolvedSource =
+        newSource === 'Other' ? newCustomSource.trim() || 'Other' : newSource;
 
       const baseDescription =
         newDescription || `Premium ${newTitle} located in ${newArea}, Gurgaon.`;
@@ -302,7 +336,7 @@ export default function AdminPage() {
         category: newCategory,
         sub_category: newType.toLowerCase(),
         property_type: newType,
-        bedrooms: newBedrooms,
+        bedrooms: newCategory === 'furniture' || newCategory === 'commercial' ? 'N/A' : newBedrooms,
         furnishing: newFurnishing as Property['furnishing'],
         price: numericPrice,
         price_label: priceLabel,
@@ -313,6 +347,7 @@ export default function AdminPage() {
         images: uploadedUrls,
         badge: newBadge,
         listed_by_role: 'Admin',
+        source: resolvedSource,
         owner_name: newOwnerName,
         owner_phone: newOwnerPhone,
         owner_email: BRAND.email,
@@ -351,8 +386,13 @@ export default function AdminPage() {
         no_brokerage: editNoBrokerage,
       });
 
+      const resolvedSource =
+        editSource === 'Other' ? editCustomSource.trim() || 'Other' : editSource;
+
       const updatedProp = {
         ...editingProperty,
+        sub_category: editingProperty.property_type.toLowerCase(),
+        source: resolvedSource,
         price_label: formatRupeeLabel(editingProperty.price_label),
         description: descriptionWithSpecs,
         images: finalImages,
@@ -381,7 +421,8 @@ export default function AdminPage() {
       p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.area.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.property_code.includes(searchTerm) ||
-      p.owner_name.toLowerCase().includes(searchTerm.toLowerCase());
+      p.owner_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.source || '').toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesCategory =
       categoryFilter === 'all' || p.category === categoryFilter;
@@ -519,7 +560,8 @@ export default function AdminPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {pendingProperties.map((prop) => {
-                const ownerWhatsapp = getWhatsAppLink(
+                const ownerWhatsapp = getWhatsAppLinkForNumber(
+                  prop.owner_phone,
                   `Hi ${prop.owner_name}, this is Rent With You verification desk regarding your listing: ${prop.title}.`
                 );
                 return (
@@ -571,7 +613,9 @@ export default function AdminPage() {
                     <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
                       <div>
                         <span>Owner: <b>{prop.owner_name}</b> ({prop.listed_by_role})</span>
-                        <span className="block text-gray-500">{prop.owner_phone}</span>
+                        <span className="block text-gray-500">
+                          {prop.owner_phone} • Source: <b>{prop.source || prop.listed_by_role}</b>
+                        </span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <a
@@ -657,6 +701,7 @@ export default function AdminPage() {
               <option value="rent">Rent</option>
               <option value="buy">Buy</option>
               <option value="commercial">Commercial</option>
+              <option value="furniture">Furniture</option>
             </select>
           </div>
 
@@ -673,6 +718,7 @@ export default function AdminPage() {
                     <th className="py-3 px-4">Price</th>
                     <th className="py-3 px-4">Badge</th>
                     <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Source of Property</th>
                     <th className="py-3 px-4">Owner Contact</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
@@ -720,6 +766,11 @@ export default function AdminPage() {
                           {prop.status}
                         </span>
                       </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-block px-2 py-0.5 rounded-md bg-gray-100 text-gray-800 text-[11px] font-semibold">
+                          {prop.source || prop.listed_by_role || 'Website'}
+                        </span>
+                      </td>
                       <td className="py-3.5 px-4 text-gray-700">
                         <div>{prop.owner_name}</div>
                         <div className="text-[10px] text-gray-400">{prop.owner_phone}</div>
@@ -765,7 +816,8 @@ export default function AdminPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {enquiries.map((enq) => {
-                const replyWhatsapp = getWhatsAppLink(
+                const replyWhatsapp = getWhatsAppLinkForNumber(
+                  enq.phone,
                   `Hi ${enq.name}, Rent With You received your enquiry regarding: ${enq.interest || enq.enquiry_type}. How can we assist you today?`
                 );
                 return (
@@ -838,6 +890,7 @@ export default function AdminPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-3 py-1.5 rounded-lg bg-[#1F8A5B] text-white text-xs font-bold hover:bg-[#186f49] flex items-center gap-1"
+                          title={`Send WhatsApp reply to ${enq.phone}`}
                         >
                           <MessageCircle size={14} />
                           <span>Reply</span>
@@ -894,12 +947,26 @@ export default function AdminPage() {
                   <label className="block text-xs font-bold text-gray-700 mb-1">Category</label>
                   <select
                     value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as PropertyCategory)}
+                    onChange={(e) => {
+                      const cat = e.target.value as PropertyCategory;
+                      setNewCategory(cat);
+                      if (cat === 'furniture') {
+                        setNewType('Full Home Package');
+                        setNewBedrooms('N/A');
+                      } else if (cat === 'commercial') {
+                        setNewType('Office');
+                        setNewBedrooms('N/A');
+                      } else {
+                        setNewType('Apartment');
+                        if (newBedrooms === 'N/A') setNewBedrooms('2 BHK');
+                      }
+                    }}
                     className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
                   >
                     <option value="rent">Rent</option>
                     <option value="buy">Buy</option>
                     <option value="commercial">Commercial</option>
+                    <option value="furniture">Furniture</option>
                   </select>
                 </div>
                 <div>
@@ -912,11 +979,19 @@ export default function AdminPage() {
                     <option value="Apartment">Apartment</option>
                     <option value="Independent Floor">Independent Floor</option>
                     <option value="Studio Room">Studio Room</option>
+                    <option value="PG">PG</option>
                     <option value="Villa">Villa</option>
                     <option value="Plot">Plot</option>
                     <option value="Shop">Shop</option>
                     <option value="Office">Office</option>
                     <option value="Warehouse">Warehouse</option>
+                    <option value="Full Home Package">Full Home Package (Furniture)</option>
+                    <option value="Sofa">Sofa</option>
+                    <option value="Bed">Bed &amp; Mattress</option>
+                    <option value="Wardrobe">Wardrobe</option>
+                    <option value="Dining Table">Dining Table</option>
+                    <option value="Appliance">Appliance</option>
+                    <option value="Furniture">Other Furniture</option>
                   </select>
                 </div>
                 <div>
@@ -939,13 +1014,20 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Bedrooms</label>
-                  <input
-                    type="text"
+                  <select
                     value={newBedrooms}
                     onChange={(e) => setNewBedrooms(e.target.value)}
-                    placeholder="2 BHK"
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
-                  />
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    <option value="Studio">Studio</option>
+                    <option value="1 RK">1 RK</option>
+                    <option value="1 BHK">1 BHK</option>
+                    <option value="2 BHK">2 BHK</option>
+                    <option value="3 BHK">3 BHK</option>
+                    <option value="4+ BHK">4+ BHK</option>
+                    <option value="2, 3 BHK">2, 3 BHK</option>
+                    <option value="N/A">N/A</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Furnishing</label>
@@ -957,6 +1039,39 @@ export default function AdminPage() {
                     className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Source of Property
+                  </label>
+                  <select
+                    value={newSource}
+                    onChange={(e) => setNewSource(e.target.value)}
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    {SOURCE_OPTIONS.map((src) => (
+                      <option key={src} value={src}>
+                        {src}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {newSource === 'Other' && (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">
+                      Custom Source Name
+                    </label>
+                    <input
+                      type="text"
+                      value={newCustomSource}
+                      onChange={(e) => setNewCustomSource(e.target.value)}
+                      placeholder="e.g. Facebook Group / Broker Name"
+                      className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1205,6 +1320,57 @@ export default function AdminPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Category</label>
+                  <select
+                    value={editingProperty.category}
+                    onChange={(e) =>
+                      setEditingProperty({
+                        ...editingProperty,
+                        category: e.target.value as PropertyCategory,
+                      })
+                    }
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    <option value="rent">Rent</option>
+                    <option value="buy">Buy</option>
+                    <option value="commercial">Commercial</option>
+                    <option value="furniture">Furniture</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Type</label>
+                  <select
+                    value={editingProperty.property_type}
+                    onChange={(e) =>
+                      setEditingProperty({
+                        ...editingProperty,
+                        property_type: e.target.value as PropertyType,
+                      })
+                    }
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    <option value="Apartment">Apartment</option>
+                    <option value="Independent Floor">Independent Floor</option>
+                    <option value="Studio Room">Studio Room</option>
+                    <option value="PG">PG</option>
+                    <option value="Villa">Villa</option>
+                    <option value="Plot">Plot</option>
+                    <option value="Shop">Shop</option>
+                    <option value="Office">Office</option>
+                    <option value="Warehouse">Warehouse</option>
+                    <option value="Full Home Package">Full Home Package</option>
+                    <option value="Sofa">Sofa</option>
+                    <option value="Bed">Bed &amp; Mattress</option>
+                    <option value="Wardrobe">Wardrobe</option>
+                    <option value="Dining Table">Dining Table</option>
+                    <option value="Appliance">Appliance</option>
+                    <option value="Furniture">Furniture</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Status</label>
                   <select
                     value={editingProperty.status}
@@ -1222,6 +1388,28 @@ export default function AdminPage() {
                   </select>
                 </div>
                 <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Bedrooms</label>
+                  <select
+                    value={editingProperty.bedrooms}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, bedrooms: e.target.value })
+                    }
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    <option value="Studio">Studio</option>
+                    <option value="1 RK">1 RK</option>
+                    <option value="1 BHK">1 BHK</option>
+                    <option value="2 BHK">2 BHK</option>
+                    <option value="3 BHK">3 BHK</option>
+                    <option value="4+ BHK">4+ BHK</option>
+                    <option value="2, 3 BHK">2, 3 BHK</option>
+                    <option value="N/A">N/A</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Furnishing</label>
                   <input
                     type="text"
@@ -1232,7 +1420,38 @@ export default function AdminPage() {
                     className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
                   />
                 </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Source of Property
+                  </label>
+                  <select
+                    value={editSource}
+                    onChange={(e) => setEditSource(e.target.value)}
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    {SOURCE_OPTIONS.map((src) => (
+                      <option key={src} value={src}>
+                        {src}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
+              {editSource === 'Other' && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Custom Source Name
+                  </label>
+                  <input
+                    type="text"
+                    value={editCustomSource}
+                    onChange={(e) => setEditCustomSource(e.target.value)}
+                    placeholder="e.g. Facebook Group / Broker Name"
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-3 gap-3">
                 <div>

@@ -325,36 +325,52 @@ export async function createProperty(
       const sanitizedUserId =
         newProperty.user_id && isUuid(newProperty.user_id) ? newProperty.user_id : null;
 
-      const { data, error } = await supabase
+      const basePayload = {
+        property_code: newProperty.property_code,
+        title: newProperty.title,
+        category: newProperty.category,
+        sub_category: newProperty.sub_category,
+        property_type: newProperty.property_type,
+        bedrooms: newProperty.bedrooms,
+        furnishing: newProperty.furnishing,
+        price: newProperty.price,
+        price_label: newProperty.price_label,
+        area: newProperty.area,
+        city: newProperty.city,
+        landmark: newProperty.landmark || null,
+        available_from: newProperty.available_from,
+        description: newProperty.description,
+        images: newProperty.images,
+        badge: newProperty.badge || null,
+        listed_by_role: newProperty.listed_by_role,
+        owner_name: newProperty.owner_name,
+        owner_phone: newProperty.owner_phone,
+        owner_email: newProperty.owner_email || null,
+        user_id: sanitizedUserId,
+        status: newProperty.status,
+      };
+
+      const sourceValue =
+        newProperty.source?.trim() ||
+        (newProperty.listed_by_role === 'Admin'
+          ? 'Admin Direct'
+          : `Website (${newProperty.listed_by_role})`);
+
+      let { data, error } = await supabase
         .from('properties')
-        .insert([
-          {
-            property_code: newProperty.property_code,
-            title: newProperty.title,
-            category: newProperty.category,
-            sub_category: newProperty.sub_category,
-            property_type: newProperty.property_type,
-            bedrooms: newProperty.bedrooms,
-            furnishing: newProperty.furnishing,
-            price: newProperty.price,
-            price_label: newProperty.price_label,
-            area: newProperty.area,
-            city: newProperty.city,
-            landmark: newProperty.landmark || null,
-            available_from: newProperty.available_from,
-            description: newProperty.description,
-            images: newProperty.images,
-            badge: newProperty.badge || null,
-            listed_by_role: newProperty.listed_by_role,
-            owner_name: newProperty.owner_name,
-            owner_phone: newProperty.owner_phone,
-            owner_email: newProperty.owner_email || null,
-            user_id: sanitizedUserId,
-            status: newProperty.status,
-          },
-        ])
+        .insert([{ ...basePayload, source: sourceValue }])
         .select()
         .single();
+
+      if (error && error.message?.toLowerCase().includes('source')) {
+        const retry = await supabase
+          .from('properties')
+          .insert([basePayload])
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (!error && data) {
         const prop = data as Property;

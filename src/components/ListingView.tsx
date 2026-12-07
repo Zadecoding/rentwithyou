@@ -31,7 +31,13 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
   const [priceMax, setPriceMax] = useState<number>(() => {
     const budget = searchParams.get('budget');
     if (budget && !isNaN(Number(budget))) return Number(budget);
-    return category === 'rent' ? 60000 : category === 'buy' ? 20000000 : 300000;
+    return category === 'rent'
+      ? 500000
+      : category === 'buy'
+      ? 20000000
+      : category === 'furniture'
+      ? 100000
+      : 300000;
   });
   const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc'>('newest');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -60,7 +66,15 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
     setPropertyType('Any');
     setBedrooms('Any');
     setFurnishing('Any');
-    setPriceMax(category === 'rent' ? 60000 : category === 'buy' ? 20000000 : 300000);
+    setPriceMax(
+      category === 'rent'
+        ? 500000
+        : category === 'buy'
+        ? 20000000
+        : category === 'furniture'
+        ? 100000
+        : 300000
+    );
     setSortBy('newest');
   };
 
@@ -88,8 +102,9 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
 
     // Bedrooms filter
     if (bedrooms && bedrooms !== 'Any') {
+      const normalizedTarget = bedrooms.toLowerCase().replace(/\s+/g, '');
       result = result.filter((p) =>
-        p.bedrooms.toLowerCase().includes(bedrooms.toLowerCase())
+        p.bedrooms.toLowerCase().replace(/\s+/g, '').includes(normalizedTarget)
       );
     }
 
@@ -122,11 +137,12 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
     return result;
   }, [properties, location, propertyType, bedrooms, furnishing, priceMax, sortBy]);
 
-  const priceLabel = category === 'rent'
-    ? `Up to ₹${priceMax.toLocaleString('en-IN')} / mo`
-    : category === 'buy'
-    ? `Up to ₹${(priceMax / 100000).toFixed(0)} Lakh`
-    : `Up to ₹${priceMax.toLocaleString('en-IN')}`;
+  const priceLabel =
+    category === 'rent' || category === 'furniture'
+      ? `Up to ₹${priceMax.toLocaleString('en-IN')} / mo`
+      : category === 'buy'
+      ? `Up to ₹${(priceMax / 100000).toFixed(0)} Lakh`
+      : `Up to ₹${priceMax.toLocaleString('en-IN')}`;
 
   return (
     <div className="w-full max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16 py-8">
@@ -198,55 +214,77 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
 
             {/* Property Type */}
             <div>
-              <label className="block text-gray-800 font-bold mb-1.5">Property type</label>
+              <label className="block text-gray-800 font-bold mb-1.5">
+                {category === 'furniture' ? 'Furniture type' : 'Property type'}
+              </label>
               <select
                 value={propertyType}
                 onChange={(e) => setPropertyType(e.target.value)}
                 className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
               >
                 <option value="Any">Any</option>
-                <option value="Apartment">Apartment / Flat</option>
-                <option value="Independent Floor">Independent Floor</option>
-                <option value="Studio Room">Studio Room</option>
-                <option value="Villa">Villa</option>
-                <option value="Plot">Plot</option>
-                <option value="Shop">Shop / Retail</option>
-                <option value="Office">Office Space</option>
-                <option value="Warehouse">Warehouse / Industrial</option>
+                {category === 'furniture' ? (
+                  <>
+                    <option value="Full Home Package">Full Home Package</option>
+                    <option value="Sofa">Sofa</option>
+                    <option value="Bed">Bed &amp; Mattress</option>
+                    <option value="Wardrobe">Wardrobe</option>
+                    <option value="Dining Table">Dining Table</option>
+                    <option value="Appliance">Appliance</option>
+                    <option value="Furniture">Other Furniture</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Apartment">Apartment / Flat</option>
+                    <option value="Independent Floor">Independent Floor</option>
+                    <option value="Studio Room">Studio Room</option>
+                    <option value="PG">PG / Paying Guest</option>
+                    <option value="Villa">Villa</option>
+                    <option value="Plot">Plot</option>
+                    <option value="Shop">Shop / Retail</option>
+                    <option value="Office">Office Space</option>
+                    <option value="Warehouse">Warehouse / Industrial</option>
+                  </>
+                )}
               </select>
             </div>
 
-            {/* Bedrooms */}
-            <div>
-              <label className="block text-gray-800 font-bold mb-1.5">Bedrooms</label>
-              <select
-                value={bedrooms}
-                onChange={(e) => setBedrooms(e.target.value)}
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
-              >
-                <option value="Any">Any</option>
-                <option value="Studio">Studio</option>
-                <option value="1 BHK">1 BHK</option>
-                <option value="2 BHK">2 BHK</option>
-                <option value="3 BHK">3 BHK</option>
-                <option value="4+ BHK">4+ BHK</option>
-              </select>
-            </div>
+            {category !== 'furniture' && (
+              <>
+                {/* Bedrooms */}
+                <div>
+                  <label className="block text-gray-800 font-bold mb-1.5">Bedrooms</label>
+                  <select
+                    value={bedrooms}
+                    onChange={(e) => setBedrooms(e.target.value)}
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
+                  >
+                    <option value="Any">Any</option>
+                    <option value="Studio">Studio</option>
+                    <option value="1 RK">1 RK</option>
+                    <option value="1 BHK">1 BHK</option>
+                    <option value="2 BHK">2 BHK</option>
+                    <option value="3 BHK">3 BHK</option>
+                    <option value="4+ BHK">4+ BHK</option>
+                  </select>
+                </div>
 
-            {/* Furnishing */}
-            <div>
-              <label className="block text-gray-800 font-bold mb-1.5">Furnishing</label>
-              <select
-                value={furnishing}
-                onChange={(e) => setFurnishing(e.target.value)}
-                className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
-              >
-                <option value="Any">Any</option>
-                <option value="Furnished">Furnished</option>
-                <option value="Semi-furnished">Semi-furnished</option>
-                <option value="Unfurnished">Unfurnished</option>
-              </select>
-            </div>
+                {/* Furnishing */}
+                <div>
+                  <label className="block text-gray-800 font-bold mb-1.5">Furnishing</label>
+                  <select
+                    value={furnishing}
+                    onChange={(e) => setFurnishing(e.target.value)}
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
+                  >
+                    <option value="Any">Any</option>
+                    <option value="Furnished">Furnished</option>
+                    <option value="Semi-furnished">Semi-furnished</option>
+                    <option value="Unfurnished">Unfurnished</option>
+                  </select>
+                </div>
+              </>
+            )}
 
             {/* Price Range Slider */}
             <div>
@@ -260,9 +298,33 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
               </div>
               <input
                 type="range"
-                min={category === 'rent' ? 5000 : category === 'buy' ? 2000000 : 10000}
-                max={category === 'rent' ? 100000 : category === 'buy' ? 30000000 : 500000}
-                step={category === 'rent' ? 2000 : category === 'buy' ? 500000 : 10000}
+                min={
+                  category === 'rent'
+                    ? 5000
+                    : category === 'buy'
+                    ? 2000000
+                    : category === 'furniture'
+                    ? 500
+                    : 10000
+                }
+                max={
+                  category === 'rent'
+                    ? 500000
+                    : category === 'buy'
+                    ? 30000000
+                    : category === 'furniture'
+                    ? 100000
+                    : 500000
+                }
+                step={
+                  category === 'rent'
+                    ? 5000
+                    : category === 'buy'
+                    ? 500000
+                    : category === 'furniture'
+                    ? 500
+                    : 10000
+                }
                 value={priceMax}
                 onChange={(e) => setPriceMax(Number(e.target.value))}
                 className="w-full accent-[#E59A38] cursor-pointer"
@@ -270,7 +332,13 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
               <div className="flex justify-between text-[10px] text-gray-500 mt-1">
                 <span>Min</span>
                 <span>
-                  {category === 'rent' ? '₹1 Lakh' : category === 'buy' ? '₹3 Cr' : '₹5 Lakh'}
+                  {category === 'rent'
+                    ? '₹5 Lakh'
+                    : category === 'buy'
+                    ? '₹3 Cr'
+                    : category === 'furniture'
+                    ? '₹1 Lakh'
+                    : '₹5 Lakh'}
                 </span>
               </div>
             </div>

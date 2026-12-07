@@ -104,6 +104,9 @@ export default function HomePage() {
   const [buyProperties, setBuyProperties] = useState<Property[]>(() =>
     getCachedPropertiesSync('buy')
   );
+  const [furnitureProperties, setFurnitureProperties] = useState<Property[]>(() =>
+    getCachedPropertiesSync('furniture')
+  );
   const [isLoaded, setIsLoaded] = useState<boolean>(
     () => getCachedPropertiesSync().length > 0
   );
@@ -111,12 +114,14 @@ export default function HomePage() {
 
   useEffect(() => {
     async function loadData() {
-      const [rents, buys] = await Promise.all([
+      const [rents, buys, furnitures] = await Promise.all([
         fetchProperties('rent'),
         fetchProperties('buy'),
+        fetchProperties('furniture'),
       ]);
       setRentalProperties(rents);
       setBuyProperties(buys);
+      setFurnitureProperties(furnitures);
       setIsLoaded(true);
     }
     void loadData();
@@ -150,6 +155,7 @@ export default function HomePage() {
   ).slice(0, 8);
 
   const showcaseBuys = buyProperties.slice(0, 8);
+  const showcaseFurniture = furnitureProperties.slice(0, 8);
 
   return (
     <div className="w-full bg-[#FFFFFF]">
@@ -270,7 +276,9 @@ export default function HomePage() {
                           <option value="20000">Up to ₹20,000</option>
                           <option value="35000">Up to ₹35,000</option>
                           <option value="50000">Up to ₹50,000</option>
-                          <option value="50000+">₹50,000+</option>
+                          <option value="100000">Up to ₹1 Lakh</option>
+                          <option value="250000">Up to ₹2.5 Lakh</option>
+                          <option value="500000">Up to ₹5 Lakh</option>
                         </>
                       ) : activeTab === 'buy' ? (
                         <>
@@ -305,6 +313,7 @@ export default function HomePage() {
                       <option value="Apartment">Apartment</option>
                       <option value="Independent Floor">Independent Floor</option>
                       <option value="Studio Room">Studio Room</option>
+                      <option value="PG">PG</option>
                       <option value="Villa">Villa</option>
                       <option value="Plot">Plot</option>
                       <option value="Shop">Shop</option>
@@ -326,6 +335,7 @@ export default function HomePage() {
                     >
                       <option value="any">Bedrooms</option>
                       <option value="Studio">Studio</option>
+                      <option value="1 RK">1 RK</option>
                       <option value="1 BHK">1 BHK</option>
                       <option value="2 BHK">2 BHK</option>
                       <option value="3 BHK">3 BHK</option>
@@ -587,6 +597,38 @@ export default function HomePage() {
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 no-scrollbar">
             {showcaseBuys.map((prop) => (
+              <PropertyCard
+                key={prop.id}
+                property={prop}
+                className="w-[82vw] max-w-[320px] sm:w-auto sm:max-w-none shrink-0 snap-start"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 4B. FURNITURE SECTION — SHOWN WHEN APPROVED FURNITURE ITEMS EXIST */}
+      {showcaseFurniture.length > 0 && (
+        <section className="py-8 sm:py-12 px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16 w-full max-w-[1760px] mx-auto">
+          <div className="flex items-end justify-between gap-4 mb-5">
+            <div>
+              <span className="text-[11px] font-bold text-[#9A7130] uppercase tracking-widest block">
+                Move-in ready
+              </span>
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#1B2A4A] mt-0.5">
+                Furniture &amp; home packages
+              </h2>
+            </div>
+            <Link
+              href="/furniture"
+              className="text-xs sm:text-sm font-bold text-[#1B2A4A] hover:text-[#C99342] underline underline-offset-4 decoration-gray-300 transition shrink-0"
+            >
+              See all
+            </Link>
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 no-scrollbar">
+            {showcaseFurniture.map((prop) => (
               <PropertyCard
                 key={prop.id}
                 property={prop}

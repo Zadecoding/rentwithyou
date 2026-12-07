@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 
 export default function ProfilePage() {
+  const router = useRouter();
   const {
     user,
     isAdmin,
@@ -64,14 +66,25 @@ export default function ProfilePage() {
     setAuthError('');
     setIsAuthLoading(true);
 
-    if (authMode === 'signin') {
-      const { error } = await signInWithEmail(email, password);
-      if (error) setAuthError(error.message);
-    } else {
-      const { error } = await signUpWithEmail(email, password);
-      if (error) setAuthError(error.message);
+    try {
+      if (authMode === 'signin') {
+        const { error } = await signInWithEmail(email, password);
+        if (error) {
+          setAuthError(error.message);
+        } else {
+          router.push('/');
+        }
+      } else {
+        const { error } = await signUpWithEmail(email, password);
+        if (error) {
+          setAuthError(error.message);
+        } else {
+          router.push('/');
+        }
+      }
+    } finally {
+      setIsAuthLoading(false);
     }
-    setIsAuthLoading(false);
   };
 
   const handleDeleteListing = async (id: string) => {

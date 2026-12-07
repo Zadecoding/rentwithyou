@@ -261,6 +261,12 @@ export default function ListYourPropertyPage() {
         images: uploadedUrls,
         badge: 'New',
         listed_by_role: role,
+        source:
+          role === 'Owner'
+            ? 'Website (Owner)'
+            : role === 'Dealer'
+            ? 'Website (Dealer)'
+            : 'Website (Builder)',
         owner_name: cleanName,
         owner_phone: cleanPhone,
         owner_email: ownerEmail.trim() || user.email || undefined,
@@ -688,6 +694,7 @@ export default function ListYourPropertyPage() {
                             <option value="Apartment">Apartment / Flat</option>
                             <option value="Independent Floor">Builder Floor</option>
                             <option value="Studio Room">Room / Studio</option>
+                            <option value="PG">PG / Paying Guest</option>
                             <option value="Villa">Villa / Penthouse</option>
                           </>
                         )}
@@ -704,7 +711,8 @@ export default function ListYourPropertyPage() {
                           onChange={(e) => setBedrooms(e.target.value)}
                           className="w-full text-xs font-medium px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
                         >
-                          <option value="Studio">Studio / 1 RK</option>
+                          <option value="Studio">Studio</option>
+                          <option value="1 RK">1 RK</option>
                           <option value="1 BHK">1 BHK</option>
                           <option value="2 BHK">2 BHK</option>
                           <option value="3 BHK">3 BHK</option>

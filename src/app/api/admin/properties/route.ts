@@ -93,7 +93,17 @@ export async function PATCH(request: Request) {
       query = query.eq('property_code', id);
     }
 
-    const { data, error } = await query.select();
+    let { data, error } = await query.select();
+
+    if (error && error.message?.toLowerCase().includes('source') && payload && typeof payload === 'object' && 'source' in payload) {
+      const rest = { ...(payload as Record<string, unknown>) };
+      delete rest.source;
+      let retryQuery = supabase.from('properties').update(rest);
+      retryQuery = isUuid(id) ? retryQuery.eq('id', id) : retryQuery.eq('property_code', id);
+      const retry = await retryQuery.select();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       console.error('Error updating property:', error);

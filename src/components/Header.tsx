@@ -22,6 +22,7 @@ export default function Header() {
     { label: 'Rent', href: '/rent' },
     { label: 'Buy', href: '/buy' },
     { label: 'Commercial', href: '/commercial' },
+    { label: 'Furniture', href: '/furniture' },
     { label: 'About', href: '/about' },
   ];
 

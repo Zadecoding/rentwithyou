@@ -49,6 +49,13 @@ export default function PropertyDetailPage() {
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [propertyUrl, setPropertyUrl] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setPropertyUrl(window.location.href);
+    }
+  }, [id]);
 
   useEffect(() => {
     async function load() {
@@ -114,7 +121,9 @@ export default function PropertyDetailPage() {
     }
   };
 
-  const whatsappMessage = `Hi Rent With You, I am interested in Property ID: [${property.property_code}] - ${property.title} in ${property.area}. Please share details and arrange a visit.`;
+  const whatsappMessage = `Hi Rent With You, I am interested in Property ID: [${property.property_code}] - ${property.title} in ${property.area}.${
+    propertyUrl ? ` Property Link: ${propertyUrl}` : ''
+  } Please share details and arrange a visit.`;
 
   const specs = parsePropertySpecs(property);
   const cleanDescription = specs.cleanDescription;
@@ -135,6 +144,8 @@ export default function PropertyDetailPage() {
             ? 'Rent'
             : property.category === 'buy'
             ? 'Buy'
+            : property.category === 'furniture'
+            ? 'Furniture'
             : 'Commercial'}
         </Link>
         <ChevronRight size={14} className="text-gray-400" />
