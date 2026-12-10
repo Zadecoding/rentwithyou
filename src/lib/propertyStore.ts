@@ -619,12 +619,12 @@ export async function deleteProperty(id: string): Promise<boolean> {
   return true;
 }
 
-// Upload images to Supabase storage with preview fallback
+// Upload images to Supabase storage with preview fallback (supports up to 15 images in parallel)
 export async function uploadPropertyImages(files: File[]): Promise<string[]> {
   const supabase = createClient();
-  const uploadedUrls: string[] = [];
+  const limitedFiles = files.slice(0, 15);
 
-  for (const file of files) {
+  const uploadSingle = async (file: File): Promise<string> => {
     if (supabase) {
       try {
         const ext = file.name.split('.').pop();
@@ -644,8 +644,7 @@ export async function uploadPropertyImages(files: File[]): Promise<string[]> {
             .getPublicUrl(filePath);
 
           if (data?.publicUrl) {
-            uploadedUrls.push(data.publicUrl);
-            continue;
+            return data.publicUrl;
           }
         }
       } catch (err) {
@@ -654,15 +653,14 @@ export async function uploadPropertyImages(files: File[]): Promise<string[]> {
     }
 
     // Fallback: convert to local Data URL
-    const dataUrl = await new Promise<string>((resolve) => {
+    return new Promise<string>((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(reader.result as string);
       reader.readAsDataURL(file);
     });
-    uploadedUrls.push(dataUrl);
-  }
+  };
 
-  return uploadedUrls;
+  return Promise.all(limitedFiles.map(uploadSingle));
 }
 
 // Enquiry submission (bypasses RLS via server API route)

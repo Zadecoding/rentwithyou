@@ -4,6 +4,12 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Property, PropertyCategory } from '@/types';
 import { fetchProperties, getCachedPropertiesSync } from '@/lib/propertyStore';
+import {
+  GURGAON_LOCATION_DIRECTORY,
+  ALL_GURGAON_LOCATIONS,
+  OTHER_NCR_CITIES,
+  matchesLocationQuery,
+} from '@/lib/constants';
 import PropertyCard from '@/components/PropertyCard';
 import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 
@@ -84,12 +90,11 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
 
     // Location filter
     if (location && location !== 'All areas') {
-      const q = location.toLowerCase();
       result = result.filter(
         (p) =>
-          p.area.toLowerCase().includes(q) ||
-          p.city.toLowerCase().includes(q) ||
-          (p.landmark && p.landmark.toLowerCase().includes(q))
+          matchesLocationQuery(p.area, location) ||
+          matchesLocationQuery(p.city, location) ||
+          matchesLocationQuery(p.landmark, location)
       );
     }
 
@@ -198,17 +203,27 @@ function ListingViewInner({ category, pageTitle, pageSubtitle }: ListingViewProp
                 className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
               >
                 <option value="All areas">All areas</option>
-                <option value="Sector 57">Sector 57, Gurgaon</option>
-                <option value="Sector 54">Sector 54, Golf Course Rd</option>
-                <option value="Sector 48">Sector 48, Sohna Road</option>
-                <option value="Sushant Lok 1">Sushant Lok 1</option>
-                <option value="DLF Phase 4">DLF Phase 4</option>
-                <option value="DLF Phase 5">DLF Phase 5</option>
-                <option value="Sector 67">Sector 67, Golf Course Ext</option>
-                <option value="Sector 85">Sector 85, New Gurgaon</option>
-                <option value="Cyber City">Cyber City, DLF Phase 2</option>
-                <option value="Delhi">Delhi</option>
-                <option value="Noida">Noida</option>
+                {location !== 'All areas' &&
+                  !ALL_GURGAON_LOCATIONS.includes(location) &&
+                  !OTHER_NCR_CITIES.includes(location) && (
+                    <option value={location}>{location}</option>
+                  )}
+                {GURGAON_LOCATION_DIRECTORY.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.locations.map((loc) => (
+                      <option key={`${group.label}-${loc}`} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+                <optgroup label="Other NCR Cities">
+                  {OTHER_NCR_CITIES.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 

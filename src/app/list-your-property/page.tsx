@@ -7,7 +7,13 @@ import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { createProperty, uploadPropertyImages } from '@/lib/propertyStore';
 import { PropertyCategory, ListedByRole, PropertyType, Property } from '@/types';
-import { BRAND, getWhatsAppLink, attachPropertySpecs } from '@/lib/constants';
+import {
+  BRAND,
+  getWhatsAppLink,
+  attachPropertySpecs,
+  GURGAON_LOCATION_DIRECTORY,
+  OTHER_NCR_CITIES,
+} from '@/lib/constants';
 import {
   Upload,
   CheckCircle2,
@@ -55,6 +61,7 @@ export default function ListYourPropertyPage() {
   const [floor, setFloor] = useState('');
   const [deposit, setDeposit] = useState('');
   const [locationArea, setLocationArea] = useState('');
+  const [customLocationArea, setCustomLocationArea] = useState('');
   const [city, setCity] = useState('Gurgaon');
   const [landmark, setLandmark] = useState('');
   const [price, setPrice] = useState('');
@@ -122,13 +129,13 @@ export default function ListYourPropertyPage() {
   // Quick Area Suggestions for Gurgaon & NCR
   const quickAreas = [
     'Sector 57',
-    'Sector 54, Golf Course Road',
-    'Sector 48, Sohna Road',
-    'Sector 65, Golf Course Ext',
-    'Cyber City, DLF Phase 2',
+    'Sector 54',
+    'Sector 48',
+    'Sector 65',
+    'DLF Phase 2',
     'DLF Phase 5',
-    'Sushant Lok 1',
-    'Sector 85, New Gurgaon',
+    'Sushant Lok',
+    'Sector 85',
   ];
 
   // Auth Submit for Owner
@@ -164,7 +171,8 @@ export default function ListYourPropertyPage() {
 
     const cleanName = ownerName.trim();
     const cleanPhone = ownerPhone.trim();
-    const cleanArea = locationArea.trim();
+    const cleanArea =
+      locationArea === 'Other' ? customLocationArea.trim() : locationArea.trim();
 
     if (!cleanName || !cleanPhone || !cleanArea || !price) {
       setErrorMsg('Please fill in all required fields (Name, Phone, Location & Price).');
@@ -307,11 +315,14 @@ export default function ListYourPropertyPage() {
       ? 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&auto=format&fit=crop&q=80'
       : 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1200&auto=format&fit=crop&q=80';
 
+  const previewLocation =
+    locationArea === 'Other' ? customLocationArea.trim() : locationArea;
+
   const previewTitle =
     title.trim() ||
     (category === 'commercial'
-      ? `${propertyType} in ${locationArea || 'Gurgaon'}`
-      : `${bedrooms !== 'N/A' ? bedrooms + ' ' : ''}${propertyType} in ${locationArea || 'Gurgaon'}`);
+      ? `${propertyType} in ${previewLocation || 'Gurgaon'}`
+      : `${bedrooms !== 'N/A' ? bedrooms + ' ' : ''}${propertyType} in ${previewLocation || 'Gurgaon'}`);
 
   return (
     <div className="w-full bg-[#FAF8F5]/60 min-h-screen py-8">
@@ -781,14 +792,41 @@ export default function ListYourPropertyPage() {
                       <label className="block text-xs font-bold text-gray-700 mb-1">
                         Locality / Sector *
                       </label>
-                      <input
-                        type="text"
+                      <select
                         required
                         value={locationArea}
                         onChange={(e) => setLocationArea(e.target.value)}
-                        placeholder="e.g. Sector 57, Golf Course Road"
-                        className="w-full text-xs font-medium px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
-                      />
+                        className="w-full text-xs font-medium px-4 py-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
+                      >
+                        <option value="">Select locality / sector...</option>
+                        {GURGAON_LOCATION_DIRECTORY.map((group) => (
+                          <optgroup key={group.label} label={group.label}>
+                            {group.locations.map((loc) => (
+                              <option key={`${group.label}-${loc}`} value={loc}>
+                                {loc}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                        <optgroup label="Other NCR Cities">
+                          {OTHER_NCR_CITIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <option value="Other">Other (Enter custom locality)</option>
+                      </select>
+                      {locationArea === 'Other' && (
+                        <input
+                          type="text"
+                          required
+                          value={customLocationArea}
+                          onChange={(e) => setCustomLocationArea(e.target.value)}
+                          placeholder="Enter custom locality / sector"
+                          className="mt-2 w-full text-xs font-medium px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#E59A38]"
+                        />
+                      )}
                     </div>
 
                     <div>
@@ -923,7 +961,7 @@ export default function ListYourPropertyPage() {
                         Drag and drop photos here, or click to browse
                       </p>
                       <p className="text-xs text-gray-500 mt-1">
-                        Add up to 8 photos (Living room, bedroom, modular kitchen, balcony, exterior)
+                        Add up to 15 photos (Living room, bedroom, modular kitchen, balcony, exterior)
                       </p>
                       <input
                         ref={fileInputRef}
@@ -1148,7 +1186,7 @@ export default function ListYourPropertyPage() {
                       )}
                       <span className="inline-flex items-center gap-0.5 text-gray-600 font-medium">
                         <MapPin size={12} className="text-[#E59A38] shrink-0" />
-                        {locationArea || 'Sector 57, Gurgaon'}
+                        {previewLocation || 'Sector 57, Gurgaon'}
                       </span>
                     </p>
 

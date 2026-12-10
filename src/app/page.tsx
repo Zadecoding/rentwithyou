@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { fetchProperties, getCachedPropertiesSync } from '@/lib/propertyStore';
+import { ALL_GURGAON_LOCATIONS, OTHER_NCR_CITIES } from '@/lib/constants';
 import { Property, PropertyCategory } from '@/types';
 import PropertyCard from '@/components/PropertyCard';
 import PackersMoversModal from '@/components/PackersMoversModal';
@@ -223,11 +224,20 @@ export default function HomePage() {
                   <div className="relative flex-1">
                     <input
                       type="text"
+                      list="hero-gurgaon-locations"
                       value={searchArea}
                       onChange={(e) => setSearchArea(e.target.value)}
                       placeholder="Search area or sector"
                       className="w-full py-3 pl-4 pr-10 text-gray-900 bg-white rounded-xl border-0 shadow-inner text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#E59A38] font-medium transition"
                     />
+                    <datalist id="hero-gurgaon-locations">
+                      {ALL_GURGAON_LOCATIONS.map((loc) => (
+                        <option key={loc} value={loc} />
+                      ))}
+                      {OTHER_NCR_CITIES.map((city) => (
+                        <option key={city} value={city} />
+                      ))}
+                    </datalist>
                     <Search
                       size={17}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"

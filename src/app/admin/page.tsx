@@ -10,6 +10,9 @@ import {
   attachPropertySpecs,
   parsePropertySpecs,
   formatRupeeLabel,
+  GURGAON_LOCATION_DIRECTORY,
+  ALL_GURGAON_LOCATIONS,
+  OTHER_NCR_CITIES,
 } from '@/lib/constants';
 import {
   fetchAllPropertiesForAdmin,
@@ -72,6 +75,7 @@ export default function AdminPage() {
   const [newFurnishing, setNewFurnishing] = useState('Semi-furnished');
   const [newPrice, setNewPrice] = useState('');
   const [newArea, setNewArea] = useState('');
+  const [newCustomArea, setNewCustomArea] = useState('');
   const [newOwnerName] = useState('Rent With You Admin');
   const [newOwnerPhone] = useState(BRAND.phone);
   const [newSource, setNewSource] = useState('Owner');
@@ -111,6 +115,7 @@ export default function AdminPage() {
     setNewFurnishing('Semi-furnished');
     setNewPrice('');
     setNewArea('');
+    setNewCustomArea('');
     setNewSource('Owner');
     setNewSourceName('');
     setNewSourceLocation('');
@@ -234,12 +239,22 @@ export default function AdminPage() {
     }
   };
 
-  // Photo handlers for Add Property Modal
+  // Photo handlers for Add Property Modal (up to 15 photos)
   const handleAddModalFiles = (files: FileList | null) => {
     if (!files) return;
     const incoming = Array.from(files);
-    setNewImageFiles((prev) => [...prev, ...incoming].slice(0, 15));
-    const previews = incoming.map((f) => URL.createObjectURL(f));
+    const remaining = Math.max(0, 15 - newImageFiles.length);
+    if (remaining === 0) {
+      alert('Maximum 15 photos allowed per property.');
+      if (addFileInputRef.current) addFileInputRef.current.value = '';
+      return;
+    }
+    const accepted = incoming.slice(0, remaining);
+    if (incoming.length > remaining) {
+      alert(`Only ${remaining} more photo(s) can be added (maximum 15 photos allowed).`);
+    }
+    setNewImageFiles((prev) => [...prev, ...accepted].slice(0, 15));
+    const previews = accepted.map((f) => URL.createObjectURL(f));
     setNewImagePreviews((prev) => [...prev, ...previews].slice(0, 15));
     if (addFileInputRef.current) addFileInputRef.current.value = '';
   };
@@ -271,9 +286,20 @@ export default function AdminPage() {
   const handleEditModalFiles = (files: FileList | null) => {
     if (!files) return;
     const incoming = Array.from(files);
-    setEditImageFiles((prev) => [...prev, ...incoming].slice(0, 15));
-    const previews = incoming.map((f) => URL.createObjectURL(f));
-    setEditImagePreviews((prev) => [...prev, ...previews].slice(0, 15));
+    const existingCount = editingProperty?.images?.length || 0;
+    const remaining = Math.max(0, 15 - existingCount - editImageFiles.length);
+    if (remaining === 0) {
+      alert('Maximum 15 photos allowed per property.');
+      if (editFileInputRef.current) editFileInputRef.current.value = '';
+      return;
+    }
+    const accepted = incoming.slice(0, remaining);
+    if (incoming.length > remaining) {
+      alert(`Only ${remaining} more photo(s) can be added (maximum 15 photos allowed).`);
+    }
+    setEditImageFiles((prev) => [...prev, ...accepted]);
+    const previews = accepted.map((f) => URL.createObjectURL(f));
+    setEditImagePreviews((prev) => [...prev, ...previews]);
     if (editFileInputRef.current) editFileInputRef.current.value = '';
   };
 
@@ -291,7 +317,8 @@ export default function AdminPage() {
   // Add new property as admin
   const handleCreateProperty = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle || !newPrice || !newArea) return;
+    const resolvedArea = newArea === 'Other' ? newCustomArea.trim() : newArea.trim();
+    if (!newTitle || !newPrice || !resolvedArea) return;
     setIsCreating(true);
 
     try {
@@ -313,7 +340,7 @@ export default function AdminPage() {
           : `₹${(numericPrice / 100000).toFixed(0)} Lakh onwards`;
 
       const baseDescription =
-        newDescription || `Premium ${newTitle} located in ${newArea}, Gurgaon.`;
+        newDescription || `Premium ${newTitle} located in ${resolvedArea}, Gurgaon.`;
       const descriptionWithSpecs = attachPropertySpecs(baseDescription, {
         area_sqft: newAreaSqft,
         floor: newFloor,
@@ -330,7 +357,7 @@ export default function AdminPage() {
         furnishing: newFurnishing as Property['furnishing'],
         price: numericPrice,
         price_label: priceLabel,
-        area: newArea,
+        area: resolvedArea,
         city: 'Gurgaon',
         available_from: 'Immediate',
         description: descriptionWithSpecs,
@@ -425,6 +452,14 @@ export default function AdminPage() {
 
   return (
     <div className="w-full max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16 py-8 space-y-8">
+      <datalist id="admin-gurgaon-locations">
+        {ALL_GURGAON_LOCATIONS.map((loc) => (
+          <option key={loc} value={loc} />
+        ))}
+        {OTHER_NCR_CITIES.map((city) => (
+          <option key={city} value={city} />
+        ))}
+      </datalist>
       {/* Top Admin Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-200">
         <div>
@@ -1081,6 +1116,7 @@ export default function AdminPage() {
                   </label>
                   <input
                     type="text"
+                    list="admin-gurgaon-locations"
                     value={newSourceLocation}
                     onChange={(e) => setNewSourceLocation(e.target.value)}
                     placeholder="e.g. Sector 57, Gurgaon"
@@ -1089,17 +1125,44 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Location Area *</label>
-                  <input
-                    type="text"
+                  <select
                     required
                     value={newArea}
                     onChange={(e) => setNewArea(e.target.value)}
-                    placeholder="Sector 57, Gurgaon"
-                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
-                  />
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    <option value="">Select location...</option>
+                    {GURGAON_LOCATION_DIRECTORY.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.locations.map((loc) => (
+                          <option key={`${group.label}-${loc}`} value={loc}>
+                            {loc}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    <optgroup label="Other NCR Cities">
+                      {OTHER_NCR_CITIES.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <option value="Other">Other (Enter custom location)</option>
+                  </select>
+                  {newArea === 'Other' && (
+                    <input
+                      type="text"
+                      required
+                      value={newCustomArea}
+                      onChange={(e) => setNewCustomArea(e.target.value)}
+                      placeholder="Enter custom locality / sector"
+                      className="mt-2 w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Price (Numeric) *</label>
@@ -1185,23 +1248,25 @@ export default function AdminPage() {
                   className="hidden"
                 />
 
-                <div
-                  onClick={() => addFileInputRef.current?.click()}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    handleAddModalFiles(e.dataTransfer.files);
-                  }}
-                  className="border-2 border-dashed border-gray-300 hover:border-[#E59A38] bg-gray-50/70 hover:bg-amber-50/20 rounded-2xl p-4 text-center cursor-pointer transition group"
-                >
-                  <Upload size={24} className="mx-auto text-[#E59A38] mb-1 group-hover:scale-110 transition-transform" />
-                  <p className="text-xs font-bold text-gray-800">
-                    Click to browse or drag &amp; drop photos here
-                  </p>
-                  <p className="text-[10px] text-gray-500 mt-0.5">
-                    Select multiple photos (PNG, JPG, WebP) &bull; Up to 15 photos
-                  </p>
-                </div>
+                {newImagePreviews.length < 15 && (
+                  <div
+                    onClick={() => addFileInputRef.current?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleAddModalFiles(e.dataTransfer.files);
+                    }}
+                    className="border-2 border-dashed border-gray-300 hover:border-[#E59A38] bg-gray-50/70 hover:bg-amber-50/20 rounded-2xl p-4 text-center cursor-pointer transition group"
+                  >
+                    <Upload size={24} className="mx-auto text-[#E59A38] mb-1 group-hover:scale-110 transition-transform" />
+                    <p className="text-xs font-bold text-gray-800">
+                      Click to browse or drag &amp; drop photos here
+                    </p>
+                    <p className="text-[10px] text-gray-500 mt-0.5">
+                      Select multiple photos (PNG, JPG, WebP) &bull; Up to 15 photos
+                    </p>
+                  </div>
+                )}
 
                 {newImagePreviews.length > 0 && (
                   <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 mt-3">
@@ -1423,16 +1488,50 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Furnishing</label>
-                <input
-                  type="text"
-                  value={editingProperty.furnishing}
-                  onChange={(e) =>
-                    setEditingProperty({ ...editingProperty, furnishing: e.target.value as Property['furnishing'] })
-                  }
-                  className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Location Area</label>
+                  <select
+                    value={editingProperty.area}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, area: e.target.value })
+                    }
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white"
+                  >
+                    {editingProperty.area &&
+                      !ALL_GURGAON_LOCATIONS.includes(editingProperty.area) &&
+                      !OTHER_NCR_CITIES.includes(editingProperty.area) && (
+                        <option value={editingProperty.area}>{editingProperty.area}</option>
+                      )}
+                    {GURGAON_LOCATION_DIRECTORY.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.locations.map((loc) => (
+                          <option key={`edit-${group.label}-${loc}`} value={loc}>
+                            {loc}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    <optgroup label="Other NCR Cities">
+                      {OTHER_NCR_CITIES.map((city) => (
+                        <option key={`edit-${city}`} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Furnishing</label>
+                  <input
+                    type="text"
+                    value={editingProperty.furnishing}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, furnishing: e.target.value as Property['furnishing'] })
+                    }
+                    className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-gray-300"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1470,6 +1569,7 @@ export default function AdminPage() {
                   </label>
                   <input
                     type="text"
+                    list="admin-gurgaon-locations"
                     value={editSourceLocation}
                     onChange={(e) => setEditSourceLocation(e.target.value)}
                     placeholder="e.g. Sector 57, Gurgaon"
@@ -1536,15 +1636,19 @@ export default function AdminPage() {
               {/* Photo Management in Edit Modal */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-gray-700">Manage Property Photos</label>
-                  <button
-                    type="button"
-                    onClick={() => editFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E59A38] hover:underline cursor-pointer"
-                  >
-                    <Plus size={13} />
-                    <span>Add More Photos</span>
-                  </button>
+                  <label className="text-xs font-bold text-gray-700">
+                    Manage Property Photos ({(editingProperty.images?.length || 0) + editImagePreviews.length}/15)
+                  </label>
+                  {(editingProperty.images?.length || 0) + editImagePreviews.length < 15 && (
+                    <button
+                      type="button"
+                      onClick={() => editFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E59A38] hover:underline cursor-pointer"
+                    >
+                      <Plus size={13} />
+                      <span>Add More Photos</span>
+                    </button>
+                  )}
                 </div>
 
                 <input
@@ -1628,15 +1732,17 @@ export default function AdminPage() {
                 )}
 
                 {/* Upload Action Box */}
-                <div
-                  onClick={() => editFileInputRef.current?.click()}
-                  className="border-2 border-dashed border-gray-300 hover:border-[#E59A38] bg-gray-50/70 hover:bg-amber-50/20 rounded-2xl p-3 text-center cursor-pointer transition"
-                >
-                  <p className="text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5">
-                    <Upload size={14} className="text-[#E59A38]" />
-                    <span>Click to browse and upload additional photos</span>
-                  </p>
-                </div>
+                {(editingProperty.images?.length || 0) + editImagePreviews.length < 15 && (
+                  <div
+                    onClick={() => editFileInputRef.current?.click()}
+                    className="border-2 border-dashed border-gray-300 hover:border-[#E59A38] bg-gray-50/70 hover:bg-amber-50/20 rounded-2xl p-3 text-center cursor-pointer transition"
+                  >
+                    <p className="text-xs font-bold text-gray-700 flex items-center justify-center gap-1.5">
+                      <Upload size={14} className="text-[#E59A38]" />
+                      <span>Click to browse and upload additional photos (up to 15 total)</span>
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="pt-2">
