@@ -55,7 +55,10 @@ function normalizeSourceOption(rawSource?: string | null, listedByRole?: string)
 }
 
 export default function AdminPage() {
-  const { user, isAdmin, demoLoginAsAdmin } = useAuth();
+  const { user, isAdmin, isHelper, isLoading, demoLoginAsAdmin } = useAuth();
+  const isSupabaseConfigured = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
 
   const [activeTab, setActiveTab] = useState<'pending' | 'all' | 'enquiries'>('pending');
   const [properties, setProperties] = useState<Property[]>([]);
@@ -133,6 +136,7 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     let isMounted = true;
     const load = async () => {
       // Parallelize properties and enquiries fetching for maximum speed
@@ -157,6 +161,15 @@ export default function AdminPage() {
     };
   }, [isAdmin]);
 
+  if (isLoading) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center">
+        <div className="w-10 h-10 border-4 border-[#E59A38] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-xs text-gray-500">Verifying admin access...</p>
+      </div>
+    );
+  }
+
   // If unauthorized, show restricted access gate
   if (!isAdmin) {
     return (
@@ -166,22 +179,55 @@ export default function AdminPage() {
         </div>
         <h1 className="text-2xl font-black text-[#1B2A4A]">Admin Access Restricted</h1>
         <p className="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
-          This panel is strictly restricted to administrator accounts ({BRAND.adminEmails.join(', ')}).
+          This panel is strictly restricted to administrator accounts.
         </p>
 
-        <div className="mt-6 bg-[#FAF8F5] p-5 rounded-2xl border border-gray-200 text-left">
-          <span className="text-xs font-bold text-gray-700 block mb-1">Testing or Reviewing?</span>
-          <p className="text-xs text-gray-500 mb-3">
-            Click below to instantly activate demo admin privileges for testing the complete approval workflow and property manager:
-          </p>
-          <button
-            onClick={() => demoLoginAsAdmin()}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#E59A38] hover:bg-[#d68b2a] text-white font-bold text-xs transition shadow-xs flex items-center justify-center gap-2"
-          >
-            <ShieldCheck size={16} />
-            <span>Switch to Demo Admin</span>
-          </button>
-        </div>
+        {isHelper ? (
+          <div className="mt-6 bg-emerald-50 p-5 rounded-2xl border border-emerald-200 text-left space-y-3">
+            <span className="text-xs font-bold text-emerald-900 block">
+              Download-Only Helper Account
+            </span>
+            <p className="text-xs text-emerald-800">
+              You are signed in as <span className="font-mono font-bold">{user?.email}</span>.
+              This account has download-only access for property details and images, without admin
+              permissions.
+            </p>
+            <Link
+              href="/downloads"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1B2A4A] hover:bg-[#142038] text-white font-bold text-xs transition shadow-xs flex items-center justify-center gap-2"
+            >
+              <span>Open Property Download Center</span>
+            </Link>
+          </div>
+        ) : !isSupabaseConfigured ? (
+          <div className="mt-6 bg-[#FAF8F5] p-5 rounded-2xl border border-gray-200 text-left">
+            <span className="text-xs font-bold text-gray-700 block mb-1">Demo Mode</span>
+            <p className="text-xs text-gray-500 mb-3">
+              Supabase is not configured. Activate demo admin privileges for local testing:
+            </p>
+            <button
+              onClick={() => demoLoginAsAdmin()}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#E59A38] hover:bg-[#d68b2a] text-white font-bold text-xs transition shadow-xs flex items-center justify-center gap-2"
+            >
+              <ShieldCheck size={16} />
+              <span>Switch to Demo Admin</span>
+            </button>
+          </div>
+        ) : (
+          <div className="mt-6 bg-[#FAF8F5] p-5 rounded-2xl border border-gray-200 space-y-3">
+            <p className="text-xs text-gray-600">
+              {user
+                ? `Signed in as ${user.email}, which does not have administrator privileges.`
+                : 'Please sign in with an authorized administrator account to continue.'}
+            </p>
+            <Link
+              href="/profile"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1B2A4A] hover:bg-[#142038] text-white font-bold text-xs transition shadow-xs inline-flex items-center justify-center"
+            >
+              Go to Login / Profile
+            </Link>
+          </div>
+        )}
 
         <Link
           href="/"

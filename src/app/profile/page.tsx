@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { isHelperEmail } from '@/lib/constants';
 import { fetchAllPropertiesForAdmin, fetchUserProperties, deleteProperty } from '@/lib/propertyStore';
 import { Property } from '@/types';
 import {
@@ -20,6 +21,7 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  Download,
 } from 'lucide-react';
 
 export default function ProfilePage() {
@@ -27,6 +29,7 @@ export default function ProfilePage() {
   const {
     user,
     isAdmin,
+    isHelper,
     signInWithEmail,
     signUpWithEmail,
     signOut,
@@ -47,7 +50,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     async function loadUserProps() {
-      if (!user) return;
+      if (!user || isHelper) return;
       setLoadingProps(true);
       if (isAdmin) {
         const all = await fetchAllPropertiesForAdmin();
@@ -59,7 +62,7 @@ export default function ProfilePage() {
       setLoadingProps(false);
     }
     loadUserProps();
-  }, [user, isAdmin]);
+  }, [user, isAdmin, isHelper]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,15 +70,18 @@ export default function ProfilePage() {
     setIsAuthLoading(true);
 
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       if (authMode === 'signin') {
-        const { error } = await signInWithEmail(email, password);
+        const { error } = await signInWithEmail(normalizedEmail, password);
         if (error) {
           setAuthError(error.message);
+        } else if (isHelperEmail(normalizedEmail)) {
+          router.push('/downloads');
         } else {
           router.push('/');
         }
       } else {
-        const { error } = await signUpWithEmail(email, password);
+        const { error } = await signUpWithEmail(normalizedEmail, password);
         if (error) {
           setAuthError(error.message);
         } else {
@@ -269,6 +275,11 @@ export default function ProfilePage() {
                   Admin
                 </span>
               )}
+              {isHelper && (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-300">
+                  Download-Only Helper
+                </span>
+              )}
             </div>
             <p className="text-xs text-gray-500 mt-0.5">{user.email}</p>
           </div>
@@ -285,13 +296,25 @@ export default function ProfilePage() {
             </Link>
           )}
 
-          <Link
-            href="/list-your-property"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B2A4A] hover:bg-[#142038] text-white font-bold text-xs shadow-xs transition"
-          >
-            <PlusCircle size={16} />
-            <span>List New Property</span>
-          </Link>
+          {(isHelper || isAdmin) && (
+            <Link
+              href="/downloads"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition"
+            >
+              <Download size={16} />
+              <span>Open Property Download Center</span>
+            </Link>
+          )}
+
+          {!isHelper && (
+            <Link
+              href="/list-your-property"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B2A4A] hover:bg-[#142038] text-white font-bold text-xs shadow-xs transition"
+            >
+              <PlusCircle size={16} />
+              <span>List New Property</span>
+            </Link>
+          )}
 
           <button
             onClick={signOut}
@@ -342,94 +365,117 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* My Submitted Properties Table/List */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-xs">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg sm:text-xl font-black text-[#1B2A4A]">
-            My Property Listings
+      {/* Helper Download Center Card vs My Submitted Properties */}
+      {isHelper ? (
+        <div className="bg-white rounded-3xl p-8 border border-emerald-200 shadow-xs text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center mx-auto">
+            <Download size={28} />
+          </div>
+          <h2 className="text-xl font-black text-[#1B2A4A]">
+            Property Media &amp; Download Center
           </h2>
+          <p className="text-xs sm:text-sm text-gray-600 max-w-lg mx-auto">
+            Access all properties, download photos in ZIP format, export CSV/details, and copy
+            ready-made Instagram &amp; Facebook captions. Admin features are disabled for this
+            account.
+          </p>
           <Link
-            href="/list-your-property"
-            className="text-xs font-bold text-[#E59A38] hover:underline"
+            href="/downloads"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1B2A4A] hover:bg-[#142038] text-white font-extrabold text-xs shadow-sm transition"
           >
-            + Add another listing
+            <Download size={16} className="text-[#E59A38]" />
+            <span>Go to Property Download Center</span>
           </Link>
         </div>
-
-        {loadingProps ? (
-          <p className="text-xs text-gray-500">Loading your properties...</p>
-        ) : myProperties.length === 0 ? (
-          <div className="text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-            <Building size={32} className="mx-auto text-gray-400 mb-2" />
-            <p className="text-sm font-bold text-gray-700">No properties listed yet</p>
-            <p className="text-xs text-gray-500 mt-1">
-              Have a home, room, or commercial space to rent or sell? List it for free!
-            </p>
+      ) : (
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-xs">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg sm:text-xl font-black text-[#1B2A4A]">
+              My Property Listings
+            </h2>
             <Link
               href="/list-your-property"
-              className="mt-4 inline-block px-5 py-2.5 rounded-xl bg-[#E59A38] text-white font-bold text-xs"
+              className="text-xs font-bold text-[#E59A38] hover:underline"
             >
-              List Your Property in 2 Minutes
+              + Add another listing
             </Link>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAF8F5] text-gray-600 font-bold uppercase tracking-wider border-b border-gray-200">
-                <tr>
-                  <th className="py-3 px-4">Property</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Location</th>
-                  <th className="py-3 px-4">Price</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {myProperties.map((prop) => (
-                  <tr key={prop.id} className="hover:bg-gray-50/80 transition">
-                    <td className="py-3.5 px-4 font-bold text-gray-900">
-                      <Link
-                        href={`/property/${prop.property_code || prop.id}`}
-                        className="hover:text-[#E59A38] transition"
-                      >
-                        {prop.title}
-                      </Link>
-                      <span className="block text-[10px] font-mono text-gray-400">
-                        ID: {prop.property_code}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 capitalize font-semibold text-gray-700">
-                      {prop.category}
-                    </td>
-                    <td className="py-3.5 px-4 text-gray-600">{prop.area}</td>
-                    <td className="py-3.5 px-4 font-bold text-[#1B2A4A]">
-                      {prop.price_label}
-                    </td>
-                    <td className="py-3.5 px-4">{getStatusBadge(prop.status)}</td>
-                    <td className="py-3.5 px-4 text-right space-x-2">
-                      <Link
-                        href={`/property/${prop.property_code || prop.id}`}
-                        className="p-1.5 rounded-lg text-gray-600 hover:text-[#1B2A4A] hover:bg-gray-100 inline-block"
-                        title="View Property"
-                      >
-                        <ExternalLink size={14} />
-                      </Link>
-                      <button
-                        onClick={() => handleDeleteListing(prop.id)}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition inline-block"
-                        title="Delete listing"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </td>
+
+          {loadingProps ? (
+            <p className="text-xs text-gray-500">Loading your properties...</p>
+          ) : myProperties.length === 0 ? (
+            <div className="text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+              <Building size={32} className="mx-auto text-gray-400 mb-2" />
+              <p className="text-sm font-bold text-gray-700">No properties listed yet</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Have a home, room, or commercial space to rent or sell? List it for free!
+              </p>
+              <Link
+                href="/list-your-property"
+                className="mt-4 inline-block px-5 py-2.5 rounded-xl bg-[#E59A38] text-white font-bold text-xs"
+              >
+                List Your Property in 2 Minutes
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF8F5] text-gray-600 font-bold uppercase tracking-wider border-b border-gray-200">
+                  <tr>
+                    <th className="py-3 px-4">Property</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Location</th>
+                    <th className="py-3 px-4">Price</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {myProperties.map((prop) => (
+                    <tr key={prop.id} className="hover:bg-gray-50/80 transition">
+                      <td className="py-3.5 px-4 font-bold text-gray-900">
+                        <Link
+                          href={`/property/${prop.property_code || prop.id}`}
+                          className="hover:text-[#E59A38] transition"
+                        >
+                          {prop.title}
+                        </Link>
+                        <span className="block text-[10px] font-mono text-gray-400">
+                          ID: {prop.property_code}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 capitalize font-semibold text-gray-700">
+                        {prop.category}
+                      </td>
+                      <td className="py-3.5 px-4 text-gray-600">{prop.area}</td>
+                      <td className="py-3.5 px-4 font-bold text-[#1B2A4A]">
+                        {prop.price_label}
+                      </td>
+                      <td className="py-3.5 px-4">{getStatusBadge(prop.status)}</td>
+                      <td className="py-3.5 px-4 text-right space-x-2">
+                        <Link
+                          href={`/property/${prop.property_code || prop.id}`}
+                          className="p-1.5 rounded-lg text-gray-600 hover:text-[#1B2A4A] hover:bg-gray-100 inline-block"
+                          title="View Property"
+                        >
+                          <ExternalLink size={14} />
+                        </Link>
+                        <button
+                          onClick={() => handleDeleteListing(prop.id)}
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition inline-block"
+                          title="Delete listing"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

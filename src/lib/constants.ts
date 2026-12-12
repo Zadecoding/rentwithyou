@@ -13,11 +13,28 @@ export const BRAND = {
   address: 'Golf Course Extension Road, Sector 65, Gurgaon, Haryana 122001',
   copyright: '© 2026 Rent With You. All rights reserved.',
   adminEmail: process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'rentwithyou.gurgaon@gmail.com',
-  adminEmails: [
-    'satya2me2@gmail.com',
-    'rentwithyou.gurgaon@gmail.com',
-    (process.env.NEXT_PUBLIC_ADMIN_EMAIL || '').toLowerCase().trim(),
-  ].filter(Boolean),
+  adminEmails: Array.from(
+    new Set(
+      [
+        'satya2me2@gmail.com',
+        'rentwithyou.gurgaon@gmail.com',
+        process.env.NEXT_PUBLIC_ADMIN_EMAIL || '',
+        ...(process.env.NEXT_PUBLIC_ADMIN_EMAILS || '').split(','),
+      ]
+        .map((e) => e.toLowerCase().trim())
+        .filter(Boolean)
+    )
+  ),
+  helperEmails: Array.from(
+    new Set(
+      [
+        'rwy@gmail.com',
+        ...(process.env.NEXT_PUBLIC_HELPER_EMAILS || '').split(','),
+      ]
+        .map((e) => e.toLowerCase().trim())
+        .filter(Boolean)
+    )
+  ),
   defaultVisitorCount: 12480,
 };
 
@@ -25,6 +42,13 @@ export function isAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   const lower = email.toLowerCase().trim();
   return BRAND.adminEmails.some((e) => e.toLowerCase().trim() === lower);
+}
+
+export function isHelperEmail(email?: string | null): boolean {
+  if (!email) return false;
+  if (isAdminEmail(email)) return false;
+  const lower = email.toLowerCase().trim();
+  return BRAND.helperEmails.some((e) => e.toLowerCase().trim() === lower);
 }
 
 export const COLORS = {

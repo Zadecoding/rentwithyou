@@ -7,12 +7,12 @@ import { useWishlist } from '@/context/WishlistContext';
 import { useAuth } from '@/context/AuthContext';
 import ConnectUsModal from './ConnectUsModal';
 import Logo from './Logo';
-import { Heart, User, Menu, X, ShieldCheck } from 'lucide-react';
+import { Heart, User, Menu, X, ShieldCheck, Download } from 'lucide-react';
 
 export default function Header() {
   const pathname = usePathname();
   const { count } = useWishlist();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isHelper } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
 
@@ -75,6 +75,22 @@ export default function Header() {
                 >
                   <ShieldCheck size={16} />
                   <span>Admin Panel</span>
+                </Link>
+              )}
+
+              {/* Download Center Badge if logged in as Helper or Admin */}
+              {(isHelper || isAdmin) && (
+                <Link
+                  href="/downloads"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-bold text-xs transition ${
+                    pathname === '/downloads'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  }`}
+                  title="Property Media & Download Center"
+                >
+                  <Download size={15} />
+                  <span>Downloads</span>
                 </Link>
               )}
 
@@ -160,6 +176,17 @@ export default function Header() {
               >
                 <ShieldCheck size={18} />
                 <span>Admin Dashboard</span>
+              </Link>
+            )}
+
+            {(isHelper || isAdmin) && (
+              <Link
+                href="/downloads"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-sm border border-emerald-200 mb-2"
+              >
+                <Download size={18} />
+                <span>Property Download Center</span>
               </Link>
             )}
 

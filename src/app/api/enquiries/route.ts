@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { getAuthenticatedUser, isAdminUser } from '@/lib/supabase/auth-helpers';
 
 // GET all enquiries for Admin (bypasses RLS)
 export async function GET() {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  if (!isAdminUser(user)) {
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+  }
+
   const supabase = createServiceClient();
 
   if (!supabase) {
@@ -88,8 +97,16 @@ export async function POST(request: Request) {
   }
 }
 
-// PATCH enquiry status (bypasses RLS)
+// PATCH enquiry status (Admin only)
 export async function PATCH(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  if (!isAdminUser(user)) {
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+  }
+
   const supabase = createServiceClient();
 
   if (!supabase) {
@@ -122,8 +139,16 @@ export async function PATCH(request: Request) {
   }
 }
 
-// DELETE enquiry (bypasses RLS)
+// DELETE enquiry (Admin only)
 export async function DELETE(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  if (!isAdminUser(user)) {
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+  }
+
   const supabase = createServiceClient();
 
   if (!supabase) {

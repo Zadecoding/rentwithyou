@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { BRAND, isAdminEmail } from '@/lib/constants';
+import { BRAND, isAdminEmail, isHelperEmail } from '@/lib/constants';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
@@ -10,6 +10,7 @@ interface AuthContextType {
   session: Session | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isHelper: boolean;
   signInWithEmail: (email: string, password?: string) => Promise<{ error: Error | null }>;
   signUpWithEmail: (email: string, password?: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -69,6 +70,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   const isAdmin = isAdminEmail(user?.email);
+  const isHelper = Boolean(
+    user && !isAdmin && (user.app_metadata?.role === 'helper' || isHelperEmail(user.email))
+  );
 
   const signInWithEmail = async (email: string, password?: string) => {
     if (!supabase) {
@@ -134,6 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const demoLoginAsAdmin = () => {
+    if (supabase) return;
     const adminUser = {
       id: 'admin-001',
       email: BRAND.adminEmail,
@@ -147,6 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const demoLoginAsUser = () => {
+    if (supabase) return;
     const normalUser = {
       id: 'user-001',
       email: 'tenant.gurgaon@gmail.com',
@@ -160,6 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const demoLoginAsOwner = () => {
+    if (supabase) return;
     const ownerUser = {
       id: 'owner-001',
       email: 'owner.gurgaon@gmail.com',
@@ -179,6 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         session,
         isLoading,
         isAdmin,
+        isHelper,
         signInWithEmail,
         signUpWithEmail,
         signOut,

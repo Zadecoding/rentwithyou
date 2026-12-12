@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { getAuthenticatedUser, isAdminUser, isHelperUser } from '@/lib/supabase/auth-helpers';
 
 function isUuid(str: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
@@ -7,6 +8,14 @@ function isUuid(str: string): boolean {
 
 // GET all properties for Admin (bypasses RLS)
 export async function GET() {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  if (!isAdminUser(user)) {
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+  }
+
   const supabase = createServiceClient();
 
   if (!supabase) {
@@ -31,8 +40,16 @@ export async function GET() {
   }
 }
 
-// DELETE a property by id or property_code (bypasses RLS)
+// DELETE a property by id or property_code (Admin or owning user only)
 export async function DELETE(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  if (isHelperUser(user)) {
+    return NextResponse.json({ error: 'Helper accounts have read-only access' }, { status: 403 });
+  }
+
   const supabase = createServiceClient();
 
   if (!supabase) {
@@ -45,6 +62,29 @@ export async function DELETE(request: Request) {
 
     if (!id) {
       return NextResponse.json({ error: 'Property ID is required' }, { status: 400 });
+    }
+
+    if (!isAdminUser(user)) {
+      let lookupQuery = supabase.from('properties').select('id, user_id, owner_email');
+      lookupQuery = isUuid(id) ? lookupQuery.eq('id', id) : lookupQuery.eq('property_code', id);
+      const { data: existing, error: lookupErr } = await lookupQuery.maybeSingle();
+
+      if (lookupErr) {
+        return NextResponse.json({ error: lookupErr.message }, { status: 500 });
+      }
+      if (!existing) {
+        return NextResponse.json({ error: 'Property not found' }, { status: 404 });
+      }
+
+      const ownsById = existing.user_id && existing.user_id === user.id;
+      const ownsByEmail =
+        existing.owner_email &&
+        user.email &&
+        existing.owner_email.toLowerCase() === user.email.toLowerCase();
+
+      if (!ownsById && !ownsByEmail) {
+        return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+      }
     }
 
     let query = supabase.from('properties').delete();
@@ -68,8 +108,16 @@ export async function DELETE(request: Request) {
   }
 }
 
-// PATCH update property status or details (bypasses RLS)
+// PATCH update property status or details (Admin only)
 export async function PATCH(request: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  if (!isAdminUser(user)) {
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+  }
+
   const supabase = createServiceClient();
 
   if (!supabase) {

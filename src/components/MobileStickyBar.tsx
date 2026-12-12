@@ -8,8 +8,8 @@ import { BRAND, getWhatsAppLink } from '@/lib/constants';
 export default function MobileStickyBar() {
   const pathname = usePathname();
 
-  // Keep admin workspace unobstructed
-  if (pathname?.startsWith('/admin')) {
+  // Keep admin & download workspaces unobstructed
+  if (pathname?.startsWith('/admin') || pathname?.startsWith('/downloads')) {
     return null;
   }
 
